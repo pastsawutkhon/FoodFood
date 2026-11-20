@@ -1,0 +1,5 @@
+{
+  "name": "FoodFood.Journeys.PlayTests",
+  "references": ["UnityEngine.UI"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}
