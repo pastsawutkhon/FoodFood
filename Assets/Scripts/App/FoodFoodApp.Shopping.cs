@@ -17,6 +17,8 @@ namespace FoodFood.App
         private int level, lastSeed;
         private Text basketInfo;
         private Button submit;
+        private RectTransform basketFill;
+        private Coroutine filling;
         private static string Icon(string category) => category switch {
             "นม" or "ถั่ว" or "น้ำ" or "เครื่องดื่ม" or "น้ำผลไม้" => "drink",
             "ขนมปัง" or "แซนด์วิช" or "ขนม" => "bread", "ผลไม้" or "ผัก" => "fruit", _ => "bowl" };
@@ -24,15 +26,15 @@ namespace FoodFood.App
         private void GameMenu()
         {
             Begin("FoodShopping Menu",Home);Title("FoodShopping","เลือกอาหารให้ครบตามโจทย์ แล้วสะสมดาวจากตะกร้าของคุณ");
-            var banner=ui.Panel(page,"Game intro",24,218,492,154,Coral);
-            ui.Art(banner,"bread",12,8,130,130);
-            ui.Label(banner,"Record",$"เล่นแล้ว {PlayerPrefs.GetInt(ProgressKey+"missions")} ภารกิจ\nสะสม {PlayerPrefs.GetInt(ProgressKey+"stars")} ดาว",165,18,290,114,27,Ink,true);
+            var banner=ui.Panel(page,"Game intro",24,218,492,154,Ink);
+            ui.Art(banner,"home-cards",10,15,139,123);
+            ui.Label(banner,"Record",$"เล่นแล้ว {PlayerPrefs.GetInt(ProgressKey+"missions")} ภารกิจ\nสะสม {PlayerPrefs.GetInt(ProgressKey+"stars")} ดาว",165,18,290,114,27,Gold,true);
             ui.Label(page,"Difficulty","เลือกระดับความท้าทาย",28,394,460,58,29,Ink,true);
             for(int i=0;i<3;i++)
             {
                 int d=i;int y=470+i*90;
-                var card=ui.Action(page,"ระดับ"+Mission.Levels[i],24,y,492,76,i==level?Mint:Color.white,()=>{level=d;GameMenu();},true).transform;
-                ui.Label(card,"Level",Mission.Levels[i],16,2,180,70,24,Ink,true);
+                var card=ui.Action(page,"ระดับ"+Mission.Levels[i],24,y,492,76,i==level?Hex("#DAF581"):Color.white,()=>{level=d;Chime(1f+d*.12f);GameMenu();},true).transform;
+                ui.DisplayLabel(card,"Level",Mission.Levels[i],16,2,180,70,24,Ink,true);
                 ui.Label(card,"Best","สถิติสูงสุด "+PlayerPrefs.GetInt(ProgressKey+"best"+i)+" ดาว",204,2,265,70,20,Gray,false,TextAnchor.MiddleRight);
             }
             ui.Action(page,"เริ่มภารกิจ",24,759,492,65,Forest,NewMission);
@@ -41,12 +43,12 @@ namespace FoodFood.App
         private void Tutorial()
         {
             Begin("วิธีเล่น",GameMenu);Title("วิธีเล่น","ทุกภารกิจมีตะกร้าที่ผ่านได้มากกว่าหนึ่งแบบ");
-            string[] tips={"อ่านงบ จำนวนชิ้น และเงื่อนไขของภารกิจ","ดูราคาและสารอาหารต่อชิ้นบนการ์ด","แตะการ์ดเพื่อเพิ่ม แตะอีกครั้งเพื่อเอาออก","ดูยอดรวมและงบคงเหลือด้านล่าง","ส่งตะกร้าเมื่อครบจำนวน ผ่านทุกข้อได้สามดาว"};
+            string[] tips={"อ่านงบ จำนวนชิ้น และเงื่อนไขของภารกิจ","ดูชื่อสินค้าและราคาที่หน้าการ์ด","แตะเพื่อใส่ตะกร้าและพลิกดูฉลาก แตะซ้ำเพื่อเอาออก","ดูยอดรวมและงบคงเหลือด้านล่าง","ส่งตะกร้าเมื่อครบจำนวน ผ่านทุกข้อได้สามดาว"};
             for(int i=0;i<tips.Length;i++)
             {
                 var p=ui.Panel(page,"Step",24,221+i*105,492,91,i%2==0?Mint:Color.white);
                 ui.Label(p,"Step number",(i+1).ToString(),18,0,42,91,34,Forest,true);
-                ui.Label(p,"Instruction",tips[i],74,4,396,80,22,Ink);
+                ui.DisplayLabel(p,"Instruction",tips[i],74,4,396,80,22,Ink);
             }
             ui.Action(page,"เลือกภารกิจ",24,790,492,62,Forest,GameMenu);
         }
@@ -62,9 +64,9 @@ namespace FoodFood.App
         private void MissionPage()
         {
             Begin("ภารกิจ",GameMenu);
-            ui.Label(page,"Difficulty",Mission.Levels[level]+"  •  สินค้าและราคาจำลอง",182,18,330,44,18,Gray,false,TextAnchor.MiddleRight);
-            ui.Label(page,"Mission",Mission.Titles[mission.Type],24,76,492,58,35,Ink,true);
-            ui.Label(page,"Count",$"เลือก {mission.Count} จาก {mission.Options.Length} ชิ้น ให้ครบตามเงื่อนไข",26,134,490,42,22,Gray);
+            ui.Label(page,"Difficulty",Mission.Levels[level]+"  •  สินค้าและราคาจำลอง",182,13,330,44,18,Mint,false,TextAnchor.MiddleRight);
+            ui.DisplayLabel(page,"Mission",Mission.Titles[mission.Type],24,76,492,58,35,Ink,true);
+            ui.DisplayLabel(page,"Count",$"เลือก {mission.Count} ชิ้น  ·  แตะการ์ดเพื่อใส่ตะกร้าและดูฉลาก",26,134,490,42,22,Gray);
             int boardHeight = 16 + 38 * ((mission.Rules.Length + 1) / 2);
             var board=ui.Panel(page,"Objectives",24,187,492,boardHeight,Mint);
             for(int i=0;i<mission.Rules.Length;i++)
@@ -80,26 +82,63 @@ namespace FoodFood.App
             layout.constraintCount=2;
             foreach(var option in mission.Options) AddFoodCard(grid,option);
             var footer=ui.Panel(page,"Basket",16,751,508,192,Forest);
-            basketInfo=ui.Label(footer,"Summary","",16,5,478,115,20,Color.white);
+            basketInfo=ui.Label(footer,"Summary","",16,2,478,100,20,Color.white);
+            var track = ui.Panel(footer, "Basket progress", 16, 107, 476, 7, Hex("#447C67"));
+            basketFill = ui.Panel(track, "Fill", 0, 0, 0, 7, Gold);
             submit=ui.Action(footer,"ส่งตะกร้า",14,125,480,54,Gold,FinishMission);
             UpdateBasket();
         }
         private void AddFoodCard(RectTransform grid,ShopFood item)
         {
-            Button button=null; Text mark=null;
-            button=ui.Action(grid,item.name,0,0,241,196,Color.white,()=>
+            var slot = ui.Box(grid, item.name, 0, 0, 241, 196);
+            var hit = slot.gameObject.AddComponent<Image>();
+            hit.color = Color.clear;
+            var button = slot.gameObject.AddComponent<Button>();
+            button.targetGraphic = hit;
+            var face = ui.Box(slot, "Flip", 0, 0, 241, 196);
+            face.pivot = new Vector2(.5f, .5f);
+            face.anchoredPosition = new Vector2(120.5f, -98);
+            var front = ui.Panel(face, "Front", 0, 0, 241, 196, Color.white);
+            string icon = Icon(item.category);
+            Color tint = icon switch {
+                "drink" => Hex("#D9EFEA"), "bread" => Hex("#FBE3BB"),
+                "fruit" => Hex("#FCDBCF"), _ => Hex("#E7EDCE")
+            };
+            var showcase = ui.Panel(front, "Illustration", 7, 7, 227, 96, tint);
+            ui.Art(showcase, icon, 69, 2, 90, 90);
+            ui.Label(showcase, "Add", "+", 188, 2, 33, 34, 26, Forest, true, TextAnchor.MiddleCenter);
+            ui.Label(front, "Name", item.name, 8, 104, 225, 44, 24, Ink, true, TextAnchor.MiddleCenter);
+            ui.Label(front, "Price", item.price + " บาท", 8, 148, 225, 40, 23, Forest, true, TextAnchor.MiddleCenter);
+            var p = ui.Panel(face, "Back", 0, 0, 241, 196, Mint);
+            p.gameObject.SetActive(false);
+            float turn = 0f;
+            Coroutine animation = null;
+            button.onClick.AddListener(() =>
             {
-                if(!basket.Remove(item))basket.Add(item);
-                bool selected=basket.Contains(item);
-                button.image.color=selected?Mint:Color.white;
-                mark.text=selected?"✓":"＋";
-                StartCoroutine(Pulse(mark.rectTransform));
+                bool selected = basket.Add(item);
+                if (!selected) basket.Remove(item);
+                Chime(selected ? 1.05f + .07f*basket.Count : .8f);
                 UpdateBasket();
-            },true);
-            var p=button.transform;
+                if (animation != null) StopCoroutine(animation);
+                animation = StartCoroutine(FlipCard(selected));
+            });
+            IEnumerator FlipCard(bool selected)
+            {
+                float target = selected ? 1f : 0f;
+                while (face && turn != target)
+                {
+                    turn = Mathf.MoveTowards(turn, target, Time.unscaledDeltaTime / .27f);
+                    float angle = Mathf.PI * turn;
+                    face.localScale = new Vector3(Mathf.Max(.025f, Mathf.Abs(Mathf.Cos(angle))), 1f + .055f * Mathf.Sin(angle), 1);
+                    front.gameObject.SetActive(turn < .5f);
+                    p.gameObject.SetActive(turn >= .5f);
+                    yield return null;
+                }
+                animation = null;
+            }
             ui.Art(p,Icon(item.category),5,2,54,54);
             ui.Label(p,"Price",item.price+" บาท",64,4,116,50,23,Forest,true);
-            mark=ui.Label(p,"Selected","＋",185,4,48,48,26,Forest,true,TextAnchor.MiddleCenter);
+            ui.Label(p,"Selected","✓",185,4,48,48,26,Forest,true,TextAnchor.MiddleCenter);
             ui.Label(p,"Name",item.name,12,54,217,32,22,Ink,true);
             ui.Label(p,"Unit",$"{item.quantity} {(item.unit=="g"?"กรัม":"มล.")}  ·  {item.kcal} kcal",12,88,216,31,18,Gray);
             AddCardMetric(p, "น้ำตาล", item.sugar, "ก.", 12, 124, 100);
@@ -126,6 +165,9 @@ namespace FoodFood.App
             var t=Mission.Totals(basket);
             basketInfo.text=$"ตะกร้า {basket.Count}/{mission.Count} ชิ้น   •   {t[0]} บาท   •   คงเหลือ {mission.Rules[0].Max-t[0]} บาท\n{t[4]} kcal   น้ำตาล {t[1]} ก.   โปรตีน {t[2]} ก.\nไขมัน {t[5]} ก.   โซเดียม {t[3]} มก.";
             submit.interactable=basket.Count==mission.Count;
+            if (filling != null) StopCoroutine(filling);
+            filling = StartCoroutine(EaseWidth(basketFill,476f*Mathf.Clamp01((float)basket.Count/mission.Count),.18f));
+            basketFill.GetComponent<Image>().color = basket.Count > mission.Count ? Coral : Gold;
         }
         private void FinishMission()
         {
@@ -139,6 +181,7 @@ namespace FoodFood.App
             Begin("ผลภารกิจ",GameMenu);
             Title(Mission.Titles[mission.Type],$"ระดับ{Mission.Levels[level]}  •  ผ่าน {passed}/{mission.Rules.Length} เงื่อนไข ({100f*passed/mission.Rules.Length:0.#}%)");
             var award=ui.Panel(page,"Award",24,213,492,127,stars==3?Gold:Mint);
+            if (stars == 3) StartCoroutine(Celebrate(award));
             var starLabel=ui.Label(award,"Stars","",0,0,492,126,53,Forest,true,TextAnchor.MiddleCenter);
             StartCoroutine(Reveal(starLabel,stars));
             var totals=Mission.Totals(basket);
@@ -155,7 +198,28 @@ namespace FoodFood.App
         }
         private IEnumerator Reveal(Text text,int earned)
         {
-            for(int i=0;i<=earned;i++){if(!text)yield break;text.text=new string('★',i)+new string('☆',3-i);yield return Pulse(text.rectTransform);}
+            for(int i=0;i<=earned;i++){if(!text)yield break;if(i>0)Chime(1f+i*.19f);text.text=new string('★',i)+new string('☆',3-i);yield return Pulse(text.rectTransform);}
+        }
+        private IEnumerator Celebrate(RectTransform award)
+        {
+            const int count = 14;
+            var pieces = new RectTransform[count];
+            for (int i = 0; i < count; i++)
+                pieces[i] = ui.Panel(award, "Confetti", 0, 0, 6 + i % 4, 8, i % 2 == 0 ? Forest : Color.white);
+            for (float t = 0; t < 1f && award; t += Time.unscaledDeltaTime / .8f)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    float side = i % 2 == 0 ? -1 : 1;
+                    float x = 246 + side * (86 + (46 + i * 4) * t);
+                    float y = 83 - (155 + (i % 5) * 25) * t + 210 * t * t;
+                    pieces[i].anchoredPosition = new Vector2(x, -y);
+                    pieces[i].localRotation = Quaternion.Euler(0, 0, side * (22 * i + 240 * t));
+                    pieces[i].localScale = Vector3.one * (1 - t * t);
+                }
+                yield return null;
+            }
+            if (award) foreach (var piece in pieces) Destroy(piece.gameObject);
         }
     }
 }

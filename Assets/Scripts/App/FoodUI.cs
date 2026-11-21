@@ -9,11 +9,13 @@ namespace FoodFood.App
         public static readonly Color Ink = Hex("#202C29"), Forest = Hex("#1D624C"), Mint = Hex("#BCE8CE"),
             Coral = Hex("#FFAD96"), Gold = Hex("#F4C969"), Paper = Hex("#F7F8F3"), Soft = Hex("#E9EFE6"), Gray = Hex("#52665D");
         private readonly Font font;
+        private readonly Font displayFont;
         private readonly Sprite rounded;
         private readonly GameObject buttonPrefab, cardPrefab;
         public FoodUI(Font font)
         {
             this.font = font;
+            displayFont = Resources.Load<Font>("FoodFonts/Prompt-Medium");
             var tex = Resources.Load<Texture2D>("FoodArt/round");
             rounded = Sprite.Create(tex,new Rect(0,0,tex.width,tex.height),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect,new Vector4(12,12,12,12));
             buttonPrefab = Resources.Load<GameObject>("FoodUI/Button");
@@ -56,8 +58,14 @@ namespace FoodFood.App
             var img=Paint(r,color);img.raycastTarget=true;
             var b=r.GetComponent<Button>() ?? r.gameObject.AddComponent<Button>();
             b.targetGraphic=img;b.onClick.AddListener(callback);
-            if(!card) Label(r,"Label",title,8,2,w-16,h-4,21,color==Forest?Color.white:Ink,true,TextAnchor.MiddleCenter);
+            if(!card) DisplayLabel(r,"Label",title,8,2,w-16,h-4,21,color==Forest?Color.white:Ink,true,TextAnchor.MiddleCenter);
             return b;
+        }
+        public Text DisplayLabel(Transform parent,string name,string value,int x,int y,int w,int h,int size,Color color,bool bold=false,TextAnchor align=TextAnchor.MiddleLeft)
+        {
+            var text = Label(parent,name,value,x,y,w,h,size,color,bold,align);
+            if (displayFont) text.font = displayFont;
+            return text;
         }
         public InputField Field(Transform p,string name,string value,int x,int y,int w,int h)
         {

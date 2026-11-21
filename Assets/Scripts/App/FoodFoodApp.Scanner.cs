@@ -32,6 +32,14 @@ namespace FoodFood.App
                 webcam=new WebCamTexture(devices[0].name,640,480,15);webcam.Play();
                 var preview=ui.Box(page,"Preview",24,222,492,369).gameObject.AddComponent<RawImage>();
                 preview.texture=webcam;
+                // Guides stay upright while the camera texture rotates with the device.
+                for (int side=0; side<2; side++)
+                for (int edge=0; edge<2; edge++)
+                {
+                    int x=side==0?121:416, y=edge==0?355:453;
+                    ui.Panel(page,"Guide",side==0?x:x-21,y,24,3,Mint);
+                    ui.Panel(page,"Guide",x,edge==0?y:y-16,3,19,Mint);
+                }
                 var reader = new BarcodeFrameDecoder();
                 float started=Time.realtimeSinceStartup, next=0;
                 while(!token.IsCancellationRequested)

@@ -32,13 +32,14 @@ namespace FoodFood.App
         private void SaveProfile(){PlayerPrefs.SetString("FoodFood.Profile",JsonUtility.ToJson(profile));PlayerPrefs.Save();}
         private void ProfilePage()
         {
-            Begin("โปรไฟล์",()=>SearchPage());Title("โปรไฟล์ของคุณ","เก็บข้อมูลไว้ในเครื่อง คุณข้ามขั้นตอนนี้และเปรียบเทียบสินค้าได้");
+            Begin("โปรไฟล์",()=>SearchPage());
+            CompareHeading("โปรไฟล์ของคุณ", "กรอกเพื่อดู BMI หรือข้ามไปเทียบฉลากได้", "home-slices");
             var fields=new InputField[3];string[] labels={"อายุ (ปี)","ส่วนสูง (ซม.)","น้ำหนัก (กก.)"};
             float[] values={profile.age,profile.height,profile.weight};
             for(int i=0;i<3;i++)
             {
                 int y=222+i*75;
-                ui.Label(page,"Field label",labels[i],28,y,208,54,22,Ink,true);
+                ui.DisplayLabel(page,"Field label",labels[i],28,y,208,54,22,Ink,true);
                 fields[i]=ui.Field(page,labels[i],values[i]>0?values[i].ToString(CultureInfo.InvariantCulture):"",242,y,270,54);
             }
             int activity=profile.activity,goal=profile.goal;
@@ -47,7 +48,8 @@ namespace FoodFood.App
                 activity=(activity+1)%Activity.Length;activityButton.GetComponentInChildren<Text>().text="กิจกรรม · "+Activity[activity];});
             goalButton=ui.Action(page,"เป้าหมาย · "+RecommendationEngine.Goals[goal],24,536,492,56,Mint,()=>{
                 goal=(goal+1)%5;goalButton.GetComponentInChildren<Text>().text="เป้าหมาย · "+RecommendationEngine.Goals[goal];});
-            var message=ui.Label(page,"BMI",profile.Valid?profile.Context:"กรอกข้อมูลครบเพื่อดู BMI หรือเลือกเฉพาะเป้าหมายได้",28,610,480,115,22,Ink);
+            var bmiPanel=ui.Panel(page,"BMI panel",24,610,492,111,Soft);
+            var message=ui.Label(bmiPanel,"BMI",profile.Valid?profile.Context:"กรอกข้อมูลครบเพื่อดู BMI หรือเลือกเฉพาะเป้าหมายได้",15,0,462,111,22,Ink);
             ui.Label(page,"Reference","อ้างอิงเกณฑ์ BMI ผู้ใหญ่อายุ 20 ปีขึ้นไปของ CDC",28,724,480,52,17,Gray);
             ui.Action(page,"บันทึกโปรไฟล์",24,789,492,61,Forest,()=>{
                 var candidate=new HealthProfile{activity=activity,goal=goal};
@@ -57,6 +59,7 @@ namespace FoodFood.App
                     float.TryParse(fields[2].text,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out candidate.weight) && candidate.Valid))
                 {message.text="ตรวจสอบอายุ (2–120 ปี) ส่วนสูง (40–260 ซม.) และน้ำหนัก (3–500 กก.)";return;}
                 profile=candidate;SaveProfile();message.text="บันทึกแล้ว · "+profile.Context;
+                bmiPanel.GetComponent<Image>().color=Mint;Chime(1.2f);
             });
             ui.Action(page,"ไปเปรียบเทียบสินค้า",24,864,492,52,Soft,()=>SearchPage());
         }
@@ -65,7 +68,7 @@ namespace FoodFood.App
         {
             Begin("FoodCompare Search",Home);
             ui.Action(page,"โปรไฟล์ของฉัน",338,18,178,44,Mint,ProfilePage);
-            Title("FoodCompare","ค้นหาสินค้าจากบาร์โค้ด แล้วเลือกสินค้า A และ B");
+            CompareHeading("FoodCompare","ค้นหาบาร์โค้ด แล้วเลือกสินค้าสองชิ้นมาเทียบกัน","home-scan");
             barcode=ui.Field(page,"Barcode",lastCode,24,211,340,60);
             search=ui.Action(page,"ค้นหา",376,211,140,60,Forest,()=>Lookup());
             ui.Action(page,"สแกนบาร์โค้ด",24,284,236,49,Soft,ScanPage);
@@ -81,13 +84,36 @@ namespace FoodFood.App
                 ui.Label(p,"Brand",found.Identity.Brand??"ไม่ระบุแบรนด์",112,78,365,37,17,Gray);
                 ui.Label(p,"Details",found.Identity.Barcode+"   •   "+(found.Quantities.PackageLabel??"ไม่ระบุขนาดบรรจุ")+"\nหน่วยบริโภค "+(found.Quantities.ServingLabel??"ไม่ระบุ"),12,114,465,60,18,Ink);
                 ui.Action(p,"เลือกเป็น A",12,177,220,43,Mint,()=>{first=found;SearchPage("เลือกสินค้า A แล้ว");});
-                ui.Action(p,"เลือกเป็น B",246,177,233,43,Mint,()=>{second=found;SearchPage("เลือกสินค้า B แล้ว");});
+                ui.Action(p,"เลือกเป็น B",246,177,233,43,Coral,()=>{second=found;SearchPage("เลือกสินค้า B แล้ว");});
             }
-            ui.Label(page,"Slots","A   "+(first?.Identity.Name??"ยังไม่ได้เลือก")+"\nB   "+(second?.Identity.Name??"ยังไม่ได้เลือก"),27,651,483,105,22,Ink,true);
+            else
+            {
+                var empty = ui.Panel(page,"Lookup guide",24,402,492,229,Soft);
+                ui.Art(empty,"home-scan",18,54,135,119);
+                ui.DisplayLabel(empty,"Scan guide","ใช้เลขใต้บาร์โค้ด\nบนบรรจุภัณฑ์",170,30,302,102,27,Ink,true);
+                ui.DisplayLabel(empty,"Sample hint","หรือแตะ “ตัวอย่างสินค้า”\nเพื่อลองเปรียบเทียบ",170,130,300,80,21,Gray);
+            }
+            CompareSlot(24,"A",first,Mint);
+            CompareSlot(275,"B",second,Coral);
             var compare=ui.Action(page,"เปรียบเทียบสินค้า",24,779,492,64,Forest,ComparePage);
             compare.interactable=first!=null && second!=null && first.Identity.Barcode!=second.Identity.Barcode;
             ui.Action(page,"แหล่งข้อมูล Open Food Facts · ODbL / ภาพ CC BY-SA",24,860,492,46,Soft,
                 ()=>Application.OpenURL(found?.Source.ProductUrl??"https://world.openfoodfacts.org/terms-of-use"));
+        }
+        private void CompareHeading(string title,string subtitle,string art)
+        {
+            var header = ui.Panel(page,"Compare header",24,80,492,119,Hex("#E1EBDF"));
+            ui.DisplayLabel(header,"Title",title,15,4,360,62,38,Forest,true);
+            ui.DisplayLabel(header,"Subtitle",subtitle,16,66,366,47,20,Ink);
+            if (art == "home-slices") ui.Art(header,art,392,3,90,113);
+            else ui.Art(header,art,391,12,92,81);
+        }
+        private void CompareSlot(int x,string side,ProductData product,Color accent)
+        {
+            var slot=ui.Panel(page,"Slot "+side,x,647,241,113,Ink);
+            var badge=ui.Panel(slot,"Marker",12,10,34,33,accent);
+            ui.Label(badge,"Side",side,0,0,34,33,20,Ink,true,TextAnchor.MiddleCenter);
+            ui.Label(slot,"Slots",product?.Identity.Name??"ยังไม่ได้เลือก",12,47,217,60,22,Color.white,true);
         }
         public void AcceptScannedBarcode(string value)
         {
@@ -108,6 +134,7 @@ namespace FoodFood.App
                 ProductLookupStatus.Timeout=>"หมดเวลารอ ลองค้นหาอีกครั้ง",
                 ProductLookupStatus.RateLimited=>"คำขอถี่เกินไป โปรดลองภายหลัง", _=>"เชื่อมต่อฐานข้อมูลไม่ได้ โปรดลองอีกครั้ง"};
             SearchPage(message);
+            if(found!=null)Chime(1.15f);
             if(found!=null && found.Identity.ImageUrl==null && result.Access!=ProductAccess.Live)
             {
                 ui.Action(page,"อัปเดตข้อมูลและภาพ",24,912,492,40,Soft,RefreshProduct);
@@ -146,7 +173,8 @@ namespace FoodFood.App
         private void ComparePage()
         {
             Begin("FoodCompare Comparison",()=>SearchPage());
-            ui.Label(page,"Title","เทียบฉลาก",25,69,490,56,35,Ink,true);
+            ui.DisplayLabel(page,"Title","เทียบฉลาก",25,73,360,55,35,Ink,true);
+            ui.Art(page,"home-scan",443,73,63,55);
             ProductData[] products={first,second};
             for(int i=0;i<2;i++)
             {
@@ -168,6 +196,7 @@ namespace FoodFood.App
             for(int j=0;j<5;j++)
             {
                 int y=412+j*43;
+                if (j%2==0) ui.Panel(page,"Metric row",24,y-2,492,40,Soft);
                 ui.Label(page,"Metric",RecommendationEngine.Names[j]+" ("+RecommendationEngine.Units[j]+")",27,y,185,32,18,Ink);
                 for(int i=0;i<2;i++)
                 {
@@ -176,11 +205,16 @@ namespace FoodFood.App
                     if(r.Comparable && v.HasValue)
                     {
                         decimal max=Math.Max(r.A[j]??0,r.B[j]??0);
-                        if(max>0 && v>0)ui.Panel(page,"Bar",x,y+30,(int)(122*v/max),5,i==0?Forest:Coral);
+                        if(max>0 && v>0)
+                        {
+                            var bar = ui.Panel(page,"Bar",x,y+30,0,5,i==0?Forest:Coral);
+                            StartCoroutine(EaseWidth(bar,(float)(122*v/max),.26f));
+                        }
                     }
                 }
             }
-            ui.Label(page,"Recommendation",r.Summary+"\n"+r.Tradeoff,26,639,488,99,22,Forest,true);
+            var summaryPanel=ui.Panel(page,"Comparison result",24,637,492,103,Ink);
+            ui.Label(summaryPanel,"Recommendation",r.Summary+"\n"+r.Tradeoff,12,2,468,99,22,Mint,true);
             ui.Label(page,"BMI context",profile.Context,26,742,488,63,17,Gray);
             var explanation=ui.Label(page,"AI status","",26,865,488,80,19,Ink);
             int metric=r.Focus;
