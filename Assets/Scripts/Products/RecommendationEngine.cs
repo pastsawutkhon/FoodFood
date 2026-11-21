@@ -15,7 +15,7 @@ namespace FoodFood.Products
 
     public sealed class Recommendation
     {
-        public string Basis, Summary, Tradeoff;
+        public string Basis, Summary, Tradeoff, SpokenTradeoff;
         public decimal?[] A, B;
         public int Focus, Winner;
         public bool Comparable;
@@ -52,16 +52,33 @@ namespace FoodFood.Products
             {
                 int comparison = decimal.Compare(result.A[i].Value, result.B[i].Value);
                 result.Winner = comparison == 0 ? 0 : (i == 2 ? comparison > 0 : comparison < 0) ? 1 : 2;
-                result.Summary = result.Winner == 0 ? $"ทั้งสองชนิดมี{Names[i]}เท่ากัน" :
-                    $"สินค้า {(result.Winner == 1 ? "A" : "B")} ตรงกับเป้าหมาย{Goals[goal]}มากกว่า เมื่อเทียบ{result.Basis}";
+                result.Summary = result.Winner == 0 ? $"ทั้งสองชนิดมี{Names[i]}เท่ากัน {result.Basis}" :
+                    $"สินค้า {(result.Winner == 1 ? "A" : "B")} มี{Names[i]}{(i == 2 ? "มากกว่า" : "น้อยกว่า")} {Difference(result,i)} {result.Basis}";
             }
+            int other = -1;
             foreach (int j in new[] { 1, 2, 3, 0, 4 })
             {
                 if (j == i || !result.A[j].HasValue || !result.B[j].HasValue || result.A[j] == result.B[j]) continue;
-                result.Tradeoff = $"อีกด้านหนึ่ง สินค้า {(result.A[j] > result.B[j] ? "A" : "B")} มี{Names[j]}มากกว่า";
-                break;
+                if (other < 0) other = j;
+                bool aPreferred = j == 2 ? result.A[j] > result.B[j] : result.A[j] < result.B[j];
+                if (result.Winner > 0 && (result.Winner == 1) != aPreferred) { other = j; break; }
+            }
+            if (other >= 0)
+            {
+                bool aHigher = result.A[other] > result.B[other];
+                bool describeA = result.Winner == 0 ? aHigher : result.Winner == 1;
+                string relation = describeA == aHigher ? "มากกว่า" : "น้อยกว่า";
+                result.SpokenTradeoff = $"อีกด้านหนึ่ง สินค้า {(describeA ? "A" : "B")} มี{Names[other]}{relation}";
+                result.Tradeoff = $"{result.SpokenTradeoff} {Difference(result,other)}";
+                if (result.Winner == 0) result.Tradeoff += " " + result.Basis;
             }
             return result;
+        }
+        private static string Difference(Recommendation r,int metric)
+        {
+            decimal delta = Math.Abs(r.A[metric].Value-r.B[metric].Value);
+            string amount = delta < .001m ? "< 0.001" : delta.ToString("0.###");
+            return amount + " " + Units[metric];
         }
     }
 }

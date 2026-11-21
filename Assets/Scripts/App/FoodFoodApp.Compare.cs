@@ -186,16 +186,16 @@ namespace FoodFood.App
             var r=RecommendationEngine.Compare(first,second,profile.goal,servingBasis);
             ui.Action(page,servingBasis?"ฐาน · ต่อหน่วยบริโภค":"ฐาน · ต่อ 100 กรัม / มล.",24,309,245,48,Soft,()=>{servingBasis=!servingBasis;ComparePage();});
             ui.Action(page,"เป้าหมาย · "+RecommendationEngine.Goals[profile.goal],280,309,236,48,Mint,()=>{profile.goal=(profile.goal+1)%5;SaveProfile();ComparePage();});
-            ui.Label(page,"Basis",r.Comparable?"ฐานเปรียบเทียบ":"ฐานต่างกัน",26,366,175,38,18,Gray);
+            ui.Label(page,"Basis",r.Comparable?"ฐานเปรียบเทียบ":"ฐานต่างกัน",26,470,175,38,18,Gray);
             for(int column=0;column<2;column++)
             {
                 var u=products[column].Nutrition.Per100Unit;
                 string basis=servingBasis?"หน่วยบริโภค":u==QuantityUnit.Gram?"100 ก.":u==QuantityUnit.Milliliter?"100 มล.":"ไม่ระบุ";
-                ui.Label(page,"Column basis",(column==0?"A":"B")+" · "+basis,215+column*149,366,140,38,17,Gray,true);
+                ui.Label(page,"Column basis",(column==0?"A":"B")+" · "+basis,215+column*149,470,140,38,17,Gray,true);
             }
             for(int j=0;j<5;j++)
             {
-                int y=412+j*43;
+                int y=512+j*43;
                 if (j%2==0) ui.Panel(page,"Metric row",24,y-2,492,40,Soft);
                 ui.Label(page,"Metric",RecommendationEngine.Names[j]+" ("+RecommendationEngine.Units[j]+")",27,y,185,32,18,Ink);
                 for(int i=0;i<2;i++)
@@ -213,8 +213,8 @@ namespace FoodFood.App
                     }
                 }
             }
-            var summaryPanel=ui.Panel(page,"Comparison result",24,637,492,103,Ink);
-            ui.Label(summaryPanel,"Recommendation",r.Summary+"\n"+r.Tradeoff,12,2,468,99,22,Mint,true);
+            var summaryPanel=ui.Panel(page,"Comparison result",24,365,492,103,Ink);
+            ui.Label(summaryPanel,"Recommendation",string.IsNullOrEmpty(r.Tradeoff) ? r.Summary : r.Summary+"\n"+r.Tradeoff,12,2,468,99,22,Mint,true);
             ui.Label(page,"BMI context",profile.Context,26,742,488,63,17,Gray);
             var explanation=ui.Label(page,"AI status","",26,865,488,80,19,Ink);
             int metric=r.Focus;
@@ -240,7 +240,7 @@ namespace FoodFood.App
                 "สินค้า"+side+"ตรงกับเป้าหมายมากกว่า เพราะมี"+RecommendationEngine.Names[i]+(i==2?"มากกว่า":"น้อยกว่า")+"อีกสินค้าในฐานที่เลือก";
             if(r.Focus<0 && r.A[i]!=r.B[i])
                 line=(r.A[i]>r.B[i]?"สินค้าเอ":"สินค้าบี")+"มี"+RecommendationEngine.Names[i]+"มากกว่าเมื่อเทียบในฐานเดียวกัน";
-            string tradeoff=r.Focus<0?null:r.Tradeoff?.Replace("สินค้า A","สินค้าเอ").Replace("สินค้า B","สินค้าบี");
+            string tradeoff=r.Focus<0?null:r.SpokenTradeoff?.Replace("สินค้า A","สินค้าเอ").Replace("สินค้า B","สินค้าบี");
             string[] approved={line,line+" "+(tradeoff??"ควรดูสารอาหารอื่นประกอบด้วย")};
             var comparison=new NutritionComparison(RecommendationEngine.Names[i],RecommendationEngine.Units[i],r.Basis,"สินค้าเอ",r.A[i].Value,"สินค้าบี",r.B[i].Value);
             try

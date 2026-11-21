@@ -16,6 +16,8 @@ namespace FoodFood.App
         private readonly HashSet<ShopFood> basket=new();
         private int level, lastSeed;
         private Text basketInfo;
+        private Text budgetInfo;
+        private Coroutine budgetFlash;
         private Button submit;
         private RectTransform basketFill;
         private Coroutine filling;
@@ -82,7 +84,8 @@ namespace FoodFood.App
             layout.constraintCount=2;
             foreach(var option in mission.Options) AddFoodCard(grid,option);
             var footer=ui.Panel(page,"Basket",16,751,508,192,Forest);
-            basketInfo=ui.Label(footer,"Summary","",16,2,478,100,20,Color.white);
+            budgetInfo=ui.Label(footer,"Budget","",16,1,476,39,22,Gold,true);
+            basketInfo=ui.Label(footer,"Summary","",16,40,476,66,19,Color.white);
             var track = ui.Panel(footer, "Basket progress", 16, 107, 476, 7, Hex("#447C67"));
             basketFill = ui.Panel(track, "Fill", 0, 0, 0, 7, Gold);
             submit=ui.Action(footer,"ส่งตะกร้า",14,125,480,54,Gold,FinishMission);
@@ -100,12 +103,14 @@ namespace FoodFood.App
             face.anchoredPosition = new Vector2(120.5f, -98);
             var front = ui.Panel(face, "Front", 0, 0, 241, 196, Color.white);
             string icon = Icon(item.category);
+            string productArt = "Products/" + item.id;
+            if (!Resources.Load<Texture2D>("FoodArt/" + productArt)) productArt = icon;
             Color tint = icon switch {
                 "drink" => Hex("#D9EFEA"), "bread" => Hex("#FBE3BB"),
                 "fruit" => Hex("#FCDBCF"), _ => Hex("#E7EDCE")
             };
             var showcase = ui.Panel(front, "Illustration", 7, 7, 227, 96, tint);
-            ui.Art(showcase, icon, 69, 2, 90, 90);
+            ui.Art(showcase, productArt, 69, 2, 90, 90);
             ui.Label(showcase, "Add", "+", 188, 2, 33, 34, 26, Forest, true, TextAnchor.MiddleCenter);
             ui.Label(front, "Name", item.name, 8, 104, 225, 44, 24, Ink, true, TextAnchor.MiddleCenter);
             ui.Label(front, "Price", item.price + " บาท", 8, 148, 225, 40, 23, Forest, true, TextAnchor.MiddleCenter);
@@ -118,7 +123,7 @@ namespace FoodFood.App
                 bool selected = basket.Add(item);
                 if (!selected) basket.Remove(item);
                 Chime(selected ? 1.05f + .07f*basket.Count : .8f);
-                UpdateBasket();
+                UpdateBasket(true);
                 if (animation != null) StopCoroutine(animation);
                 animation = StartCoroutine(FlipCard(selected));
             });
@@ -136,7 +141,7 @@ namespace FoodFood.App
                 }
                 animation = null;
             }
-            ui.Art(p,Icon(item.category),5,2,54,54);
+            ui.Art(p,productArt,5,2,54,54);
             ui.Label(p,"Price",item.price+" บาท",64,4,116,50,23,Forest,true);
             ui.Label(p,"Selected","✓",185,4,48,48,26,Forest,true,TextAnchor.MiddleCenter);
             ui.Label(p,"Name",item.name,12,54,217,32,22,Ink,true);
@@ -160,10 +165,28 @@ namespace FoodFood.App
             }
             if(target)target.localScale=Vector3.one;
         }
-        private void UpdateBasket()
+        private static string BudgetText(int remaining) => remaining < 0
+            ? $"เกินงบ {-remaining} บาท" : remaining == 0 ? "ใช้งบพอดี" : $"เหลืองบ {remaining} บาท";
+
+        private IEnumerator HighlightBudget(Text label, Color restingColor)
+        {
+            for (float t=0; t<1 && label; t+=Time.unscaledDeltaTime/.38f)
+            {
+                label.color=Color.Lerp(Color.white,restingColor,t);
+                yield return null;
+            }
+            if (label) label.color=restingColor;
+        }
+        private void UpdateBasket(bool changed=false)
         {
             var t=Mission.Totals(basket);
-            basketInfo.text=$"ตะกร้า {basket.Count}/{mission.Count} ชิ้น   •   {t[0]} บาท   •   คงเหลือ {mission.Rules[0].Max-t[0]} บาท\n{t[4]} kcal   น้ำตาล {t[1]} ก.   โปรตีน {t[2]} ก.\nไขมัน {t[5]} ก.   โซเดียม {t[3]} มก.";
+            int remaining=mission.Rules[0].Max-t[0];
+            budgetInfo.text=$"{BudgetText(remaining)}   ·   ใช้ {t[0]} บาท";
+            Color budgetColor=remaining<0 ? Coral : Gold;
+            if (budgetFlash!=null) StopCoroutine(budgetFlash);
+            budgetInfo.color=budgetColor;
+            if (changed) budgetFlash=StartCoroutine(HighlightBudget(budgetInfo,budgetColor));
+            basketInfo.text=$"ตะกร้า {basket.Count}/{mission.Count} ชิ้น   ·   {t[4]} kcal   โปรตีน {t[2]} ก.\nน้ำตาล {t[1]} ก.   ไขมัน {t[5]} ก.   โซเดียม {t[3]} มก.";
             submit.interactable=basket.Count==mission.Count;
             if (filling != null) StopCoroutine(filling);
             filling = StartCoroutine(EaseWidth(basketFill,476f*Mathf.Clamp01((float)basket.Count/mission.Count),.18f));
@@ -185,16 +208,30 @@ namespace FoodFood.App
             var starLabel=ui.Label(award,"Stars","",0,0,492,126,53,Forest,true,TextAnchor.MiddleCenter);
             StartCoroutine(Reveal(starLabel,stars));
             var totals=Mission.Totals(basket);
-            for(int i=0;i<mission.Rules.Length;i++)
+            var ordered=mission.Rules.OrderBy(rule=>rule.Pass(totals[(int)rule.Metric])).ToArray();
+            for(int i=0;i<ordered.Length;i++)
             {
-                var r=mission.Rules[i]; int actual=totals[(int)r.Metric];bool pass=r.Pass(actual);
+                var r=ordered[i]; int actual=totals[(int)r.Metric];bool pass=r.Pass(actual);
                 var row=ui.Panel(page,"Condition",24,355+i*48,492,44,pass?Soft:Coral);
                 ui.Label(row,"Evaluation",$"{(pass?"ผ่าน":"ลองอีกครั้ง")}   {Mission.Labels[(int)r.Metric]}   {actual}   (เป้า {r.Target})",12,0,468,44,20,Ink);
             }
             ui.Label(page,"Totals",$"{totals[0]} บาท  •  {totals[4]} kcal  •  โปรตีน {totals[2]} ก.\nน้ำตาล {totals[1]} ก.  ไขมัน {totals[5]} ก.  โซเดียม {totals[3]} มก.",26,652,486,73,20,Gray);
-            ui.Label(page,"Feedback",stars==3?"ครบทุกเป้าหมาย! ลองหาตะกร้าอีกแบบที่ผ่านได้เช่นกัน":totals[0]>mission.Rules[0].Max?"งบเกินจึงได้สูงสุดหนึ่งดาว ลองสลับสินค้าราคาต่ำลง":"ลองสลับสินค้าหนึ่งชิ้น แล้วดูว่าเงื่อนไขที่ยังขาดดีขึ้นหรือไม่",26,730,488,68,21,Forest,true);
-            ui.Action(page,"ลองภารกิจเดิม",24,829,238,64,Mint,Retry);
+            string feedback=stars==3
+                ? $"ผ่านครบทุกข้อ · {BudgetText(mission.Rules[0].Max-totals[0])}\nลองหาตะกร้าอีกแบบที่ได้สามดาว"
+                : MissedTarget(ordered[0],totals[(int)ordered[0].Metric])+"\nลองสลับสินค้าแล้วจัดตะกร้าใหม่";
+            ui.Label(page,"Feedback",feedback,26,730,488,76,23,Forest,true);
+            var retry=ui.Action(page,"ลองภารกิจเดิม",24,829,238,64,Mint,Retry);
+            retry.GetComponentInChildren<Text>().text=stars==3 ? "ลองตะกร้าอีกแบบ" : "ลองจัดใหม่";
             ui.Action(page,"ภารกิจใหม่",275,829,241,64,Forest,NewMission);
+        }
+        private static string MissedTarget(Rule rule,int actual)
+        {
+            if (rule.Metric==Metric.Cost) return BudgetText(rule.Max-actual);
+            string[] names={"ราคา","น้ำตาล","โปรตีน","โซเดียม","พลังงาน","ไขมัน","หมวดอาหาร"};
+            string[] units={"บาท","กรัม","กรัม","มก.","kcal","กรัม","หมวด"};
+            int i=(int)rule.Metric;
+            return actual<rule.Min ? $"ขาด{names[i]}อีก {rule.Min-actual} {units[i]}"
+                : $"{names[i]}เกินเป้า {actual-rule.Max} {units[i]}";
         }
         private IEnumerator Reveal(Text text,int earned)
         {

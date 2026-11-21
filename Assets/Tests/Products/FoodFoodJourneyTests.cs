@@ -8,6 +8,8 @@ public sealed class FoodFoodJourneyTests
     {
         var catalog = MissionGenerator.LoadCatalog();
         Assert.That(catalog.Select(x => x.id).Distinct().Count(), Is.EqualTo(36));
+        foreach(var food in catalog)
+            Assert.IsNotNull(UnityEngine.Resources.Load<UnityEngine.Texture2D>("FoodArt/Products/"+food.id),food.name);
         for (int difficulty = 0; difficulty < 3; difficulty++)
         for (int seed = 0; seed < 100; seed++)
         {
@@ -48,7 +50,12 @@ public sealed class FoodFoodJourneyTests
         var pool = ProductRepository.Shared.GetCuratedPool();
         var soda = pool[1].Product;
         var zero = pool[3].Product;
-        Assert.AreEqual(2,RecommendationEngine.Compare(soda,zero,1,false).Winner);
+        var comparison=RecommendationEngine.Compare(soda,zero,1,false);
+        Assert.AreEqual(2,comparison.Winner);
+        StringAssert.Contains("น้อยกว่า",comparison.Summary);
+        StringAssert.Contains(comparison.Basis,comparison.Summary);
+        StringAssert.Contains(RecommendationEngine.Units[1],comparison.Summary);
+        StringAssert.Contains("เท่ากัน",RecommendationEngine.Compare(soda,soda,1,false).Summary);
         Assert.IsFalse(RecommendationEngine.Compare(soda,pool[0].Product,1,false).Comparable);
     }
 }
