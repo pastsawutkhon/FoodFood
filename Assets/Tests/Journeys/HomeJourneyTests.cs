@@ -12,6 +12,10 @@ public sealed class HomeJourneyTests
     public IEnumerator HomeTutorialBasketAndRetry()
     {
         string[] keys = { "FoodFood.Progress.missions", "FoodFood.Progress.stars", "FoodFood.Progress.best0" };
+        const string collectionKey="FoodFood.Progress.collection";
+        string originalCollection=PlayerPrefs.GetString(collectionKey,"");
+        bool hadCollection=PlayerPrefs.HasKey(collectionKey);
+        PlayerPrefs.DeleteKey(collectionKey);
         int[] original = keys.Select(key => PlayerPrefs.GetInt(key, -1)).ToArray();
         yield return SceneManager.LoadSceneAsync("FoodFoodHome");
         yield return null;
@@ -20,7 +24,13 @@ public sealed class HomeJourneyTests
             Click("FoodShopping");
             Click("วิธีเล่น");
             Click("เลือกภารกิจ");
+            Assert.IsFalse(GameObject.Find("Market label"));
+            Assert.AreEqual(492,GameObject.Find("เริ่มภารกิจ").GetComponent<RectTransform>().rect.width);
             Click("เริ่มภารกิจ");
+            var market=GameObject.Find("Market name").GetComponent<Text>().text;
+            var art=GameObject.Find("MarketPanoramas").GetComponent<RawImage>();
+            Assert.IsTrue(art.texture);
+            var window=art.uvRect;
             var submit = GameObject.Find("ส่งตะกร้า").GetComponent<Button>();
             Assert.IsFalse(submit.interactable);
             var grid = Object.FindFirstObjectByType<GridLayoutGroup>();
@@ -46,11 +56,35 @@ public sealed class HomeJourneyTests
             Assert.IsFalse(back.activeSelf);
             card.onClick.Invoke();
             string cardName = card.name;
+            Click("เทียบก่อนสลับ");
+            var candidates=Object.FindFirstObjectByType<GridLayoutGroup>().GetComponentsInChildren<Button>();
+            var outgoing=candidates.First(c=>c.name==cardName);
+            outgoing.onClick.Invoke();
+            var incoming=candidates.First(c=>c.name!=cardName);
+            incoming.onClick.Invoke();
+            Assert.IsTrue(GameObject.Find("Delta"));
+            Click("ยืนยันสลับสินค้า");
+            submit=GameObject.Find("ส่งตะกร้า").GetComponent<Button>();
             submit.onClick.Invoke();
             Assert.AreEqual(Mathf.Max(0, original[0]) + 1, PlayerPrefs.GetInt(keys[0]));
+            Assert.AreEqual(market,GameObject.Find("Market name").GetComponent<Text>().text);
+            Assert.AreEqual(window,GameObject.Find("MarketPanoramas").GetComponent<RawImage>().uvRect);
+            var receipt=Object.FindObjectsByType<Button>(FindObjectsSortMode.None).First(b=>b.name.Contains("ใบเสร็จ"));
+            receipt.onClick.Invoke();
+            Assert.IsTrue(GameObject.Find("Total"));
+            Click("ปิด");
             Click("ลองภารกิจเดิม");
+            Assert.AreEqual(market,GameObject.Find("Market name").GetComponent<Text>().text);
             Assert.IsFalse(GameObject.Find("ส่งตะกร้า").GetComponent<Button>().interactable);
             Assert.AreEqual(cardName, Object.FindFirstObjectByType<GridLayoutGroup>().GetComponentInChildren<Button>().name);
+            Click("‹  ย้อนกลับ");
+            Click("สมุดสะสมอาหาร");
+            Click("ผัก");
+            Assert.IsTrue(GameObject.Find("Percent"));
+            var entry=Object.FindObjectsByType<Button>(FindObjectsSortMode.None).First(b=>b.name.StartsWith("การ์ดสะสม"));
+            entry.onClick.Invoke();
+            Assert.IsTrue(GameObject.Find("Where"));
+            Click("ปิด");
             Click("‹  ย้อนกลับ");
             Click("‹  ย้อนกลับ");
             Click("FoodCompare");
@@ -64,6 +98,8 @@ public sealed class HomeJourneyTests
                 if (original[i] < 0) PlayerPrefs.DeleteKey(keys[i]);
                 else PlayerPrefs.SetInt(keys[i], original[i]);
             }
+            if(hadCollection)PlayerPrefs.SetString(collectionKey,originalCollection);
+            else PlayerPrefs.DeleteKey(collectionKey);
             PlayerPrefs.Save();
         }
     }
