@@ -126,7 +126,7 @@ namespace FoodFood.App
             var showcase = ui.Panel(front, "Illustration", 7, 7, 227, 96, tint);
             ui.Art(showcase, productArt, 69, 2, 90, 90);
             ui.Label(showcase, "Add", "+", 188, 2, 33, 34, 26, Forest, true, TextAnchor.MiddleCenter);
-            ui.Label(front, "Name", item.name, 8, 104, 225, 44, 24, Ink, true, TextAnchor.MiddleCenter);
+            ui.DisplayLabel(front, "Name", item.name, 8, 104, 225, 44, 24, Ink, true, TextAnchor.MiddleCenter);
             ui.Label(front, "Price", item.price + " บาท", 8, 148, 225, 40, 23, Forest, true, TextAnchor.MiddleCenter);
             var p = ui.Panel(face, "Back", 0, 0, 241, 196, Mint);
             bool inBasket=basket.Contains(item);
@@ -161,7 +161,7 @@ namespace FoodFood.App
             ui.Art(p,productArt,5,2,54,54);
             ui.Label(p,"Price",item.price+" บาท",64,4,116,50,23,Forest,true);
             ui.Label(p,"Selected","✓",185,4,48,48,26,Forest,true,TextAnchor.MiddleCenter);
-            ui.Label(p,"Name",item.name,12,54,217,32,22,Ink,true);
+            ui.DisplayLabel(p,"Name",item.name,12,54,217,32,22,Ink,true);
             ui.Label(p,"Unit",$"{item.quantity} {(item.unit=="g"?"กรัม":"มล.")}  ·  {item.kcal} kcal",12,88,216,31,18,Gray);
             AddCardMetric(p, "น้ำตาล", item.sugar, "ก.", 12, 124, 100);
             AddCardMetric(p, "ไขมัน", item.fat, "ก.", 114, 124, 119);
